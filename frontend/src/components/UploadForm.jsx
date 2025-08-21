@@ -1,67 +1,115 @@
 import React, { useState } from 'react';
+import { submitToBlockchain } from '../services/blockchain';
 
 const UploadForm = ({ citizenType, onResult }) => {
-  const [imageURL, setImageURL] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [imageFile, setImageFile] = useState(null);
+  const [previewURL, setPreviewURL] = useState('');
 
-  const handleImageUpload = (e) => {
-    if (e.target.files && e.target.files[0]) {
-      setImageURL(URL.createObjectURL(e.target.files[0]));
+  const handleFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      setImageFile(file);
+      setPreviewURL(URL.createObjectURL(file));
+      setError('');
     }
   };
 
-  const handleClassify = () => {
-    const fileInput = document.querySelector('input[type="file"]');
-    if (!fileInput.files[0]) {
-      setError('Please upload an image first.');
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    
+    if (!imageFile) {
+      setError('Please select an image file');
       return;
     }
 
-    navigator.geolocation.getCurrentPosition(async (position) => {
+    setIsSubmitting(true);
+    setError('');
+
+    try {
+      // Get location
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject);
+      });
+
+      // Create FormData object
       const formData = new FormData();
-      formData.append('file', fileInput.files[0]);
-      formData.append('citizen_type', citizenType);
-      formData.append('lat', position.coords.latitude);
-      formData.append('lng', position.coords.longitude);
+      formData.append('file', imageFile);
+      formData.append('citizen_type', citizenType || 'regular');
+      formData.append('lat', position.coords.latitude.toString());
+      formData.append('lng', position.coords.longitude.toString());
 
-      try {
-        const response = await fetch('http://127.0.0.1:5000/predict', {
-          method: 'POST',
-          body: formData,
-        });
-
-        if (!response.ok) {
-          throw new Error('Network response was not ok');
-        }
-
-        const data = await response.json();
-        onResult(data, imageURL);
-      } catch (error) {
-        setError('There was a problem with the fetch operation.');
-        console.error('Fetch error:', error);
+      // Log FormData contents (for debugging)
+      for (let pair of formData.entries()) {
+        console.log(pair[0], pair[1]);
       }
-    });
+
+      // Make API call
+      const response = await fetch('http://127.0.0.1:5000/predict', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Server error');
+      }
+
+      const result = await response.json();
+      onResult(result, previewURL);
+
+    } catch (error) {
+      console.error('Error:', error);
+      setError(error.message || 'Failed to process image');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
-    <div className="card">
-      <h2>Upload Waste Image</h2>
-      <p>Selected Type: <strong>{citizenType.charAt(0).toUpperCase() + citizenType.slice(1)}</strong></p>
-      <div style={{ margin: '20px 0' }}>
-        <input type="file" accept="image/*" onChange={handleImageUpload} />
+    <div className="container p-4">
+      <h2 className="mb-4">Upload Waste Image</h2>
+      <div className="mb-3">
+        <p>Selected Type: {citizenType}</p>
       </div>
-      
-      {imageURL && (
-        <div style={{ margin: '20px 0' }}>
-          <img src={imageURL} alt="Uploaded Preview" style={{ maxWidth: '300px', borderRadius: '8px' }} />
-        </div>
-      )}
-      
-      <button onClick={handleClassify}>
-        Predict Reward
-      </button>
 
-      {error && <p style={{ color: 'yellow', marginTop: '15px' }}>{error}</p>}
+      <form onSubmit={handleSubmit}>
+        <div className="mb-3">
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileSelect}
+            className="form-control"
+            disabled={isSubmitting}
+          />
+        </div>
+
+        {error && (
+          <div className="alert alert-danger mb-3">
+            {error}
+          </div>
+        )}
+
+        {previewURL && (
+          <div className="mb-3">
+            <img
+              src={previewURL}
+              alt="Preview"
+              className="img-thumbnail"
+              style={{ maxHeight: '300px' }}
+            />
+          </div>
+        )}
+
+        <button
+          type="submit"
+          className="btn btn-primary"
+          disabled={!imageFile || isSubmitting}
+        >
+          {isSubmitting ? 'Processing...' : 'Predict Reward'}
+        </button>
+      </form>
     </div>
   );
 };
