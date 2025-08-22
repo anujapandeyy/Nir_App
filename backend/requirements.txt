@@ -1,7 +1,9 @@
-flask
-flask-cors
+fastapi
+uvicorn[standard]
+python-multipart
 numpy
 pillow
 scikit-learn
 opencv-python
-ultralytics      # optional: if missing, code falls back to a simple classifier
+ultralytics
+pandas

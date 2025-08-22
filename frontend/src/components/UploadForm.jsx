@@ -1,116 +1,129 @@
-import React, { useState } from 'react';
-import { submitToBlockchain } from '../services/blockchain';
+import React, { useState, useRef } from 'react';
 
 const UploadForm = ({ citizenType, onResult }) => {
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [imageURL, setImageURL] = useState(null);
+  const [fileToSend, setFileToSend] = useState(null);
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
-  const [imageFile, setImageFile] = useState(null);
-  const [previewURL, setPreviewURL] = useState('');
+  
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
 
-  const handleFileSelect = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setImageFile(file);
-      setPreviewURL(URL.createObjectURL(file));
-      setError('');
+  const openCamera = async () => {
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (videoRef.current) videoRef.current.srcObject = stream;
+        setIsCameraOpen(true);
+      } catch (err) {
+        setError('Could not access the camera. Please check permissions.');
+      }
+    } else {
+      setError('Your browser does not support camera access.');
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    
-    if (!imageFile) {
-      setError('Please select an image file');
+  const takePhoto = () => {
+    if (videoRef.current && canvasRef.current) {
+      const video = videoRef.current;
+      const canvas = canvasRef.current;
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d');
+      context.drawImage(video, 0, 0, video.videoWidth, video.videoHeight);
+      
+      canvas.toBlob(blob => {
+        const file = new File([blob], "capture.jpg", { type: "image/jpeg" });
+        setFileToSend(file);
+        setImageURL(URL.createObjectURL(file));
+      }, 'image/jpeg');
+
+      closeCamera();
+    }
+  };
+
+  const closeCamera = () => {
+    if (videoRef.current && videoRef.current.srcObject) {
+      videoRef.current.srcObject.getTracks().forEach(track => track.stop());
+    }
+    setIsCameraOpen(false);
+  };
+
+  const handleFileChange = (e) => {
+    if (e.target.files && e.target.files[0]) {
+      setFileToSend(e.target.files[0]);
+      setImageURL(URL.createObjectURL(e.target.files[0]));
+    }
+  };
+
+  const handleClassify = () => {
+    if (!fileToSend) {
+      setError('Please upload or capture an image first.');
       return;
     }
-
-    setIsSubmitting(true);
+    
+    setIsLoading(true);
     setError('');
 
-    try {
-      // Get location
-      const position = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject);
-      });
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const formData = new FormData();
+        formData.append('file', fileToSend);
+        formData.append('citizen_type', citizenType);
+        formData.append('lat', position.coords.latitude);
+        formData.append('lng', position.coords.longitude);
 
-      // Create FormData object
-      const formData = new FormData();
-      formData.append('file', imageFile);
-      formData.append('citizen_type', citizenType || 'regular');
-      formData.append('lat', position.coords.latitude.toString());
-      formData.append('lng', position.coords.longitude.toString());
-
-      // Log FormData contents (for debugging)
-      for (let pair of formData.entries()) {
-        console.log(pair[0], pair[1]);
+        try {
+          const response = await fetch('http://127.0.0.1:8000/predict/', {
+            method: 'POST',
+            body: formData,
+          });
+          if (!response.ok) throw new Error('Prediction request failed');
+          const data = await response.json();
+          onResult(data, imageURL);
+        } catch (error) {
+          setError('There was a problem with the prediction server.');
+        } finally {
+          setIsLoading(false);
+        }
+      },
+      (geoError) => {
+        setError('Could not get location. Please enable location services in your browser and try again.');
+        setIsLoading(false);
       }
-
-      // Make API call
-      const response = await fetch('http://127.0.0.1:5000/predict', {
-        method: 'POST',
-        body: formData
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Server error');
-      }
-
-      const result = await response.json();
-      onResult(result, previewURL);
-
-    } catch (error) {
-      console.error('Error:', error);
-      setError(error.message || 'Failed to process image');
-    } finally {
-      setIsSubmitting(false);
-    }
+    );
   };
 
   return (
-    <div className="container p-4">
-      <h2 className="mb-4">Upload Waste Image</h2>
-      <div className="mb-3">
-        <p>Selected Type: {citizenType}</p>
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <input
-            type="file"
-            accept="image/*"
-            onChange={handleFileSelect}
-            className="form-control"
-            disabled={isSubmitting}
-          />
+    <>
+      {isCameraOpen && (
+        <div className="camera-modal">
+          <video ref={videoRef} autoPlay playsInline className="camera-view"></video>
+          <button onClick={takePhoto}>Take Photo</button>
+          <button onClick={closeCamera} style={{ marginLeft: '10px' }}>Close Camera</button>
         </div>
-
-        {error && (
-          <div className="alert alert-danger mb-3">
-            {error}
+      )}
+      <div className="card">
+        <h2>Upload Waste Image</h2>
+        <p>Selected Type: <strong>{citizenType.charAt(0).toUpperCase() + citizenType.slice(1)}</strong></p>
+        <div style={{ margin: '20px 0', display: 'flex', justifyContent: 'center', gap: '10px', alignItems: 'center' }}>
+          <input type="file" accept="image/*" onChange={handleFileChange} disabled={isLoading} />
+          <span>OR</span>
+          <button onClick={openCamera} disabled={isLoading}>Use Camera</button>
+        </div>
+        {imageURL && (
+          <div style={{ margin: '20px 0' }}>
+            <img src={imageURL} alt="Preview" style={{ maxWidth: '300px', borderRadius: '8px' }} />
           </div>
         )}
-
-        {previewURL && (
-          <div className="mb-3">
-            <img
-              src={previewURL}
-              alt="Preview"
-              className="img-thumbnail"
-              style={{ maxHeight: '300px' }}
-            />
-          </div>
-        )}
-
-        <button
-          type="submit"
-          className="btn btn-primary"
-          disabled={!imageFile || isSubmitting}
-        >
-          {isSubmitting ? 'Processing...' : 'Predict Reward'}
+        <button onClick={handleClassify} disabled={isLoading || !fileToSend}>
+          {isLoading ? 'Processing...' : 'Predict Reward'}
         </button>
-      </form>
-    </div>
+        {error && <p style={{ color: 'yellow', marginTop: '15px' }}>{error}</p>}
+        <canvas ref={canvasRef} style={{ display: 'none' }}></canvas>
+      </div>
+    </>
   );
 };
 

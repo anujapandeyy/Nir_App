@@ -7,7 +7,7 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
   const [success, setSuccess] = useState(false);
   const [transactionHash, setTransactionHash] = useState('');
   const [contractAddress, setContractAddress] = useState('');
-  const [currentStep, setCurrentStep] = useState('deploy'); // 'deploy' or 'submit'
+  const [currentStep, setCurrentStep] = useState('deploy');
 
   const handleDeployAndSubmit = async () => {
     setIsLoading(true);
@@ -15,20 +15,15 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
     setCurrentStep('deploy');
     
     try {
-      // Step 1: Deploy new contract
-      console.log('Step 1: Deploying new contract...');
       const deployResult = await deployNewContract();
       setContractAddress(deployResult.contractAddress);
       
-      // Step 2: Submit data to the new contract
       setCurrentStep('submit');
-      console.log('Step 2: Submitting data to new contract...');
       const submitResult = await submitToNewContract(submissionData, deployResult.contractAddress);
       
       setSuccess(true);
       setTransactionHash(submitResult.transactionHash);
       
-      // Call the success callback after a delay
       setTimeout(() => {
         onSuccess({
           ...submitResult,
@@ -48,57 +43,25 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
 
   return (
     <div style={{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.7)',
-      display: 'flex',
-      justifyContent: 'center',
-      alignItems: 'center',
-      zIndex: 1000
+      position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+      backgroundColor: 'rgba(0, 0, 0, 0.7)', display: 'flex',
+      justifyContent: 'center', alignItems: 'center', zIndex: 1000
     }}>
       <div style={{
-        background: 'white',
-        borderRadius: '12px',
-        padding: '0',
-        maxWidth: '500px',
-        width: '90%',
-        maxHeight: '80vh',
-        overflowY: 'auto',
-        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+        background: 'white', borderRadius: '12px', padding: '0',
+        maxWidth: '500px', width: '90%', maxHeight: '80vh',
+        overflowY: 'auto', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
       }}>
         <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          padding: '20px 24px',
-          borderBottom: '1px solid #e5e7eb',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          padding: '20px 24px', borderBottom: '1px solid #e5e7eb',
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: 'white',
-          borderRadius: '12px 12px 0 0'
+          color: 'white', borderRadius: '12px 12px 0 0'
         }}>
           <h2 style={{ margin: 0, fontSize: '1.5rem', fontWeight: 600 }}>
             🚀 Deploy New Contract & Get Reward
           </h2>
-          <button 
-            onClick={onClose}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: 'white',
-              fontSize: '24px',
-              cursor: 'pointer',
-              padding: 0,
-              width: '30px',
-              height: '30px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '50%'
-            }}
-          >
+          <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'white', fontSize: '24px', cursor: 'pointer' }}>
             ×
           </button>
         </div>
@@ -111,13 +74,11 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
                   📋 Submission Details
                 </h3>
                 <div style={{
-                  background: '#f9fafb',
-                  padding: '15px',
-                  borderRadius: '8px',
+                  background: '#f9fafb', padding: '15px', borderRadius: '8px',
                   border: '1px solid #e5e7eb'
                 }}>
                   <p><strong>Trash Type:</strong> {submissionData.trashType}</p>
-                  <p><strong>Weight:</strong> {submissionData.weightKg} kg</p>
+                  {/* The Weight line has been removed from the display */}
                   <p><strong>Location:</strong> {submissionData.locationType}</p>
                   <p><strong>Citizen Type:</strong> {submissionData.citizenType}</p>
                   <p><strong>Dirtiness Level:</strong> {submissionData.areaDirtinessLevel}</p>
@@ -125,6 +86,7 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
                 </div>
               </div>
               
+              {/* ... (The rest of the component JSX remains the same) ... */}
               <div style={{
                 background: '#fef3c7',
                 border: '1px solid #f59e0b',
@@ -187,34 +149,6 @@ const BlockchainPopup = ({ isOpen, onClose, submissionData, onSuccess }) => {
                   color: '#dc2626'
                 }}>
                   ❌ {error}
-                </div>
-              )}
-              
-              {currentStep === 'deploy' && isLoading && (
-                <div style={{
-                  background: '#dbeafe',
-                  border: '1px solid #3b82f6',
-                  borderRadius: '8px',
-                  padding: '15px',
-                  marginBottom: '20px',
-                  color: '#1e40af',
-                  textAlign: 'center'
-                }}>
-                  🔄 Deploying new smart contract...
-                </div>
-              )}
-              
-              {currentStep === 'submit' && isLoading && (
-                <div style={{
-                  background: '#dbeafe',
-                  border: '1px solid #3b82f6',
-                  borderRadius: '8px',
-                  padding: '15px',
-                  marginBottom: '20px',
-                  color: '#1e40af',
-                  textAlign: 'center'
-                }}>
-                  📝 Submitting data to new contract...
                 </div>
               )}
               
