@@ -6,7 +6,7 @@ body {
     sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #33a044; /* Green background */
+  background-color: #091356; /* Green background */
   color: #ffffff; /* Default text color white */
 }
 
@@ -21,7 +21,7 @@ body {
 
 /* Card Styling */
 .card {
-  background-color: #2b8b3a; /* Dark green */
+  background-color: #2d2e2d; /* Dark green */
   padding: 30px 40px;
   border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);

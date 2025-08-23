@@ -1,0 +1,14 @@
+[
+  {
+    "account": "abcd",
+    "password": "1234"
+  },
+  {
+    "account": "user@example.com",
+    "password": "mySecret"
+  },
+  {
+    "account": "aadhar1234",
+    "password": "securepass"
+  }
+]
