@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import './CitizenTypeSelect.css';
 import { MapContainer, TileLayer, Marker, CircleMarker, Popup, Tooltip } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Doughnut, Bar, Radar } from 'react-chartjs-2';
@@ -176,6 +177,12 @@ const ResultCard = ({ result, imageURL, onGetReward }) => {
   return (
     <div style={{ color: 'white', width: '100%', maxWidth: '1200px' }}>
       <h2 style={{ color: 'white' }}>Classification Complete</h2>
+
+     {result.weight && (
+        <div style={{ marginBottom: '20px', fontSize: '1.2rem', fontWeight: '500' }}>
+          Estimated Weight Submitted: <strong>{result.weight} kg</strong>
+        </div> /*Whatever weight is entered/calculated will show up here */
+     )}
 
       <div style={{ marginBottom: '30px' }}>
         <button
